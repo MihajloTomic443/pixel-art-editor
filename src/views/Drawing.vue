@@ -1,11 +1,13 @@
 
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, computed } from 'vue'
 
 const selectedColor = ref('#000000')
 const selectedTool = ref('')
-const pixels = ref(Array(32 * 32).fill('#ffffff'))
+const canvasSize = ref(8)
+const pixels = ref(Array(24 * 24).fill('#ffffff'))
 const isDrawing = ref(false)
+
 
 function selectTool(tool: string) {
   if (selectedTool.value === tool) {
@@ -40,6 +42,20 @@ function draw(index: number) {
 function stopDrawing() {
   isDrawing.value = false
 }
+const visiblePixels = computed(() => {
+  const result = []
+
+  for (let row = 0; row < canvasSize.value; row++) {
+    for (let col = 0; col < canvasSize.value; col++) {
+      result.push({
+        index: row * 24 + col,
+        color: pixels.value[row * 24 + col]
+      })
+    }
+  }
+
+  return result
+})
 </script>
 
 <template>
@@ -76,6 +92,18 @@ function stopDrawing() {
             v-model="selectedColor"
           >
         </div>
+          <div class="mt-3">
+            <label for="canvasSize" class="form-label">
+              Canvas size:
+            </label>
+
+            <select id="canvasSize" class="form-select" v-model="canvasSize">
+
+              <option v-for="size in 24" :key="size" :value="size">
+               {{ size }} x {{ size }}
+              </option>
+            </select>
+          </div>
       </div>
 
       <div class="col-md-9">
@@ -83,17 +111,19 @@ function stopDrawing() {
 
         <div
           class="canvas"
-          :style="{ cursor: selectedTool !== '' ? 'crosshair' : 'default' }"
+          :style="{ cursor: selectedTool !== '' ? 'crosshair' : 'default',
+          gridTemplateColumns: `repeat(${canvasSize}, 1fr)` }"
+        
           @mouseup="stopDrawing"
           @mouseleave="stopDrawing"
         >
           <div
-            v-for="(color, index) in pixels"
-            :key="index"
+            v-for="pixel in visiblePixels"
+            :key="pixel.index"
             class="pixel"
-            :style="{ backgroundColor: color }"
-            @mousedown.prevent="startDrawing(index)"
-            @mouseenter="draw(index)"
+            :style="{ backgroundColor: pixel.color }"
+            @mousedown.prevent="startDrawing(pixel.index)"
+            @mouseenter="draw(pixel.index)"
           ></div>
         </div>
       </div>
@@ -104,7 +134,6 @@ function stopDrawing() {
 <style scoped>
 .canvas {
   display: grid;
-  grid-template-columns: repeat(32, 1fr);
   width: 100%;
   max-width: 600px;
   aspect-ratio: 1;

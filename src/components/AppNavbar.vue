@@ -11,7 +11,7 @@
       <RouterLink to="/drawing" class="btn btn-info mx-2">+ New Drawing</RouterLink>
       <RouterLink to="/login" class="nav-link">Login</RouterLink>
       <RouterLink to="/register" class="nav-link">Register</RouterLink>
-      <RouterLink to="/home" class="nav-link">Logout</RouterLink>
+      <RouterLink to="/login" class="nav-link">Logout</RouterLink>
     </div>
   </nav>
 </template>
