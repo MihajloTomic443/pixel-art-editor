@@ -1,0 +1,13 @@
+
+<script setup lang="ts">
+import AppNavbar from './components/AppNavbar.vue'
+</script>
+
+<template>
+  <AppNavbar />
+
+  <main>
+    <RouterView />
+  </main>
+</template>
+// npm.cmd run dev
