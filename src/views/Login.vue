@@ -23,6 +23,7 @@ function validateForm() {
   } else if (password.value.length < 8 || password.value.length > 128) {
     passwordError.value = 'Password must be between 8 and 128 characters'
   }
+  return !usernameError.value && !passwordError.value
 }
 
 

@@ -131,6 +131,7 @@ const visiblePixels = computed(() => {
   </div>
 </template>
 
+
 <style scoped>
 .canvas {
   display: grid;
