@@ -5,6 +5,7 @@ import { ref } from 'vue'
 import { useAuthStore } from '@/stores/auth'
 import { useRouter } from 'vue-router'
 
+const loginError = ref('')
 const router = useRouter()
 const authStore = useAuthStore()
 const username = ref('')
@@ -31,10 +32,11 @@ function validateForm() {
   return !usernameError.value && !passwordError.value
 }
 async function login() {
+  loginError.value = ''
   if (!validateForm()) {
     return
   }
-
+try {
   const response = await fetch('https://pixeldraw.cituljko.pp.ua/api/auth/login', {
     method: 'POST',
     headers: {
@@ -49,12 +51,35 @@ async function login() {
   const data = await response.json()
 
   if (data.failed) {
-    console.log(data.code)
+    loginError.value = getLoginErrorMessage(data.code)
     return
   }
 
   authStore.setUser(data.token, data.user_id, data.username)
   router.push('/home')
+
+} catch (error) {
+  loginError.value = 'Unable to connect to the server. Please try again'
+}
+
+}
+function getLoginErrorMessage(code: string) {
+  switch (code) {
+    case 'INCORRECT_CREDENTIALS':
+      return 'Username or password is incorrect'
+
+    case 'LOGGED_IN':
+      return 'You are already logged in'
+
+    case 'INVALID_DATA':
+      return 'Invalid login data'
+
+    case 'INTERNAL_ERROR':
+      return 'Internal server error. Please try again later'
+
+    default:
+      return 'Login failed. Please try again'
+  }
 }
 </script>
 <template>
@@ -63,6 +88,9 @@ async function login() {
       <div class="col-md-5">
 
         <h1 class="text-center mb-4">Login</h1>
+        <p v-if="loginError" class="text-danger text-center">
+              {{ loginError }}
+           </p>
         <!-- @submit reaguje kada se forma pošalje -->
         <!-- .prevent sprečava osvežavanje stranice -->
         <form @submit.prevent="login">

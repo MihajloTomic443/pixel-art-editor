@@ -1,7 +1,10 @@
 
 <script setup lang="ts">
 import { ref } from 'vue'
+import { useRouter } from 'vue-router'
 
+const registerError = ref('')
+const router = useRouter()
 const username = ref('')
 const password = ref('')
 const repeatPassword = ref('')
@@ -25,12 +28,59 @@ function validateForm() {
     passwordError.value = 'Password cannot be empty'
   } else if (password.value.length < 8 || password.value.length > 128) {
     passwordError.value = 'Password must be between 8 and 128 characters'
-  } else if(password.value !== repeatPassword.value){
+  } else if (password.value !== repeatPassword.value){
     repeatPasswordError.value = 'Passwords are not the same'
   }
-  
+  return !usernameError.value && !passwordError.value && !repeatPasswordError.value
 }
 
+async function register() {
+  registerError.value = ''
+  if(!validateForm()){
+    return
+  }
+  try{
+    const response = await fetch('https://pixeldraw.cituljko.pp.ua/api/auth/register', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        username: username.value,
+        password: password.value
+      })
+    })
+    const data = await response.json()
+
+    if (data.failed) {
+      registerError.value = getRegisterErrorMessage(data.code)
+      return
+    }
+
+    router.push('/login')
+  } catch(error){
+    registerError.value = 'Unable to connect to the server. Please try again'
+  }
+
+}
+function getRegisterErrorMessage(code: string) {
+  switch (code) {
+    case 'DUPLICATE_USERNAME':
+      return 'This username is already taken'
+
+    case 'INVALID_DATA':
+      return 'Invalid registration data'
+
+    case 'LOGGED_IN':
+      return 'You are already logged in'
+    
+    case 'INTERNAL_ERROR':
+      return 'Internal server error. Please try again later'
+
+    default:
+      return 'Registration failed. Please try again'
+  }
+}
 
 </script>
 <template>
@@ -39,7 +89,10 @@ function validateForm() {
       <div class="col-md-5">
 
         <h1 class="text-center mb-4">Register</h1>
-        <form @submit.prevent="validateForm">
+            <p v-if="registerError" class="text-danger text-center">
+              {{ registerError }}
+           </p>
+        <form @submit.prevent="register">
           <div class="mb-3">
             <label class="form-label">Username</label>
             <input
