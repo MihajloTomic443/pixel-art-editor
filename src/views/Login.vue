@@ -1,7 +1,12 @@
 
 <script setup lang="ts">
-import { ref } from 'vue'
 
+import { ref } from 'vue'
+import { useAuthStore } from '@/stores/auth'
+import { useRouter } from 'vue-router'
+
+const router = useRouter()
+const authStore = useAuthStore()
 const username = ref('')
 const password = ref('')
 const usernameError = ref('')
@@ -25,8 +30,32 @@ function validateForm() {
   }
   return !usernameError.value && !passwordError.value
 }
+async function login() {
+  if (!validateForm()) {
+    return
+  }
 
+  const response = await fetch('https://pixeldraw.cituljko.pp.ua/api/auth/login', {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json'
+    },
+    body: JSON.stringify({
+      username: username.value,
+      password: password.value
+    })
+  })
 
+  const data = await response.json()
+
+  if (data.failed) {
+    console.log(data.code)
+    return
+  }
+
+  authStore.setUser(data.token, data.user_id, data.username)
+  router.push('/home')
+}
 </script>
 <template>
   <section class="container mt-5">
@@ -36,7 +65,7 @@ function validateForm() {
         <h1 class="text-center mb-4">Login</h1>
         <!-- @submit reaguje kada se forma pošalje -->
         <!-- .prevent sprečava osvežavanje stranice -->
-        <form @submit.prevent="validateForm">
+        <form @submit.prevent="login">
           <div class="mb-3">
             <label class="form-label">Username</label>
             <input
