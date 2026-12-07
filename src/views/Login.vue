@@ -56,6 +56,7 @@ try {
   }
 
   authStore.setUser(data.token, data.user_id, data.username)
+  authStore.setMessage('Login successful, Welcome back!', 'success')
   router.push('/home')
 
 } catch (error) {

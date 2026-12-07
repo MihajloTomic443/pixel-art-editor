@@ -2,7 +2,9 @@
 <script setup lang="ts">
 import { ref } from 'vue'
 import { useRouter } from 'vue-router'
+import { useAuthStore} from '@/stores/auth'
 
+const authStore = useAuthStore()
 const registerError = ref('')
 const router = useRouter()
 const username = ref('')
@@ -57,9 +59,10 @@ async function register() {
       return
     }
 
+    authStore.setMessage('Account created successfully! Please log in.', 'success')
     router.push('/login')
   } catch(error){
-    registerError.value = 'Unable to connect to the server. Please try again'
+    registerError.value = 'Unable to connect to the server. Please try'
   }
 
 }
