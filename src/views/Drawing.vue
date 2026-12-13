@@ -1,8 +1,11 @@
 
 <script setup lang="ts">
-import { ref, computed } from 'vue'
+import { ref, computed, onMounted } from 'vue'
+import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
+const isOwner = ref(true)
+const route = useRoute()
 const authStore = useAuthStore()
 const saveError = ref('')
 const selectedColor = ref('#000000')
@@ -14,6 +17,11 @@ const drawingName = ref('')
 const pictureId = ref<string | null>(null)
 
 function selectTool(tool: string) {
+
+  if (!isOwner.value) {
+    return
+  }
+
   if (selectedTool.value === tool) {
     selectedTool.value = ''
     stopDrawing()
@@ -79,6 +87,50 @@ function createPictureData() {
   return pictureData
 }
 
+async function loadDrawing() {
+  const id = route.params.pictureId
+
+  if (!id) {
+    return
+  }
+
+  saveError.value = ''
+
+  try {
+    const response = await fetch(
+      `https://pixeldraw.cituljko.pp.ua/api/pictures/${id}`
+    )
+
+    const data = await response.json()
+
+    if (data.failed) {
+      saveError.value = 'Could not load drawing.'
+      return
+    }
+
+    const picture = data.picture
+    isOwner.value = picture.author.user_id === authStore.userId
+    pictureId.value = picture.picture_id
+    drawingName.value = picture.name
+
+    const size = picture.picture_data.length
+    canvasSize.value = size
+
+    pixels.value = Array(24 * 24).fill('#ffffff')
+
+    for (let row = 0; row < size; row++) {
+      for (let col = 0; col < size; col++) {
+        const index = row * 24 + col
+        pixels.value[index] = picture.picture_data[col][row]
+      }
+    }
+
+  } catch {
+    saveError.value = 'Could not connect to the server.'
+  }
+}
+
+
 async function saveDrawing() {
   saveError.value = ''
 
@@ -91,10 +143,16 @@ async function saveDrawing() {
     saveError.value = 'Drawing name cannot be longer than 40 characters.'
     return
   }
+    const isEditing = pictureId.value !== null
+    const url = isEditing
+    ? `https://pixeldraw.cituljko.pp.ua/api/pictures/${pictureId.value}`
+    : 'https://pixeldraw.cituljko.pp.ua/api/pictures/'
+
+    const method = isEditing ? 'PATCH' : 'POST'
 
   try {
-    const response = await fetch('https://pixeldraw.cituljko.pp.ua/api/pictures/', {
-      method: 'POST',
+    const response = await fetch(url, {
+      method: method,
       headers: {
         'Content-Type': 'application/json',
         'Authorization': `Bearer ${authStore.token}`
@@ -110,6 +168,10 @@ async function saveDrawing() {
     if (data.failed) {
       if (data.code === 'NOT_AUTHENTICATED') {
         saveError.value = 'You must be logged in to save a drawing.'
+      } else if (data.code === 'NOT_YOURS') {
+        saveError.value = 'You can only edit your own drawings.'
+      } else if (data.code === 'NO_SUCH_ENTITY') {
+        saveError.value = 'Drawing not found.'
       } else if (data.code === 'BAD_PICTURE_DATA') {
         saveError.value = 'Invalid drawing data.'
       } else if (data.code === 'INVALID_DATA') {
@@ -122,28 +184,40 @@ async function saveDrawing() {
 
     return
   }
-    pictureId.value = data.picture_id
-    authStore.setMessage('Drawing saved successfully!', 'success')
-    console.log('Saved picture ID:', pictureId.value)
+    if (!isEditing) {
+      pictureId.value = data.picture_id
+    }
+
+    if (isEditing) {
+      authStore.setMessage('Drawing updated successfully!', 'success')
+    } else {
+      authStore.setMessage('Drawing saved successfully!', 'success')
+    }
+    
   } catch {
     saveError.value = 'Could not connect to the server. Please try again.'
   }
 }
 
+onMounted(() => {
+  loadDrawing()
+})
 </script>
 
 <template>
   <div class="container py-4">
-    <h1>New Drawing</h1>
-    <p>Create your own pixel art.</p>
-    <div class="mt-3 mb-3">
-      <label for="drawingName" class="form-label">Drawing name:</label>
+    <div class="d-flex align-items-center gap-3 mb-4">
+      <label for="drawingName" class="form-label mb-0 fs-5 fw-semibold">
+        Drawing name:
+      </label>
+
       <input
         id="drawingName"
         type="text"
-        class="form-control"
+        class="form-control drawing-name-input"
         v-model="drawingName"
         placeholder="Enter drawing name"
+        :disabled="pictureId !== null && !isOwner"
       >
     </div>
     <div class="row mt-4">
@@ -153,6 +227,7 @@ async function saveDrawing() {
         <button
           class="btn"
           :class="selectedTool === 'pencil' ? 'btn-danger' : 'btn-primary'"
+          :disabled="!isOwner"
           @click="selectTool('pencil')"
         >
           Pencil
@@ -161,6 +236,7 @@ async function saveDrawing() {
         <button
           class="btn ms-2"
           :class="selectedTool === 'eraser' ? 'btn-danger' : 'btn-primary'"
+          :disabled="!isOwner"
           @click="selectTool('eraser')"
         >
           Eraser
@@ -235,5 +311,9 @@ async function saveDrawing() {
 
 .pixel {
   border: 1px solid #eee;
+}
+.drawing-name-input {
+  max-width: 350px;
+  font-size: 18px;
 }
 </style>

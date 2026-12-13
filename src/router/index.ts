@@ -17,7 +17,7 @@ const router = createRouter({
     { path: '/register', component: Register },
     { path: '/gallery', component: Gallery },
     { path: '/artwork', component: Artwork },
-    { path: '/drawing', component: Drawing }
+    { path: '/drawing/:pictureId?', component: Drawing }
   ]
 })
 
