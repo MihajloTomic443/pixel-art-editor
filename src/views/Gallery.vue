@@ -117,6 +117,53 @@ async function deletePicture(pictureId: string) {
   }
 }
 
+async function renamePicture(pictureId: string, oldName: string) {
+  const newName = prompt('Enter new drawing name:', oldName)
+
+  if (newName === null) {
+    return
+  }
+
+  if (newName.trim() === '') {
+    galleryError.value = 'Drawing name cannot be empty.'
+    return
+  }
+
+  if (newName.trim().length > 40) {
+    galleryError.value = 'Drawing name cannot be longer than 40 characters.'
+    return
+  }
+
+  try {
+    const response = await fetch(
+      `https://pixeldraw.cituljko.pp.ua/api/pictures/${pictureId}`,
+      {
+        method: 'PATCH',
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${authStore.token}`
+        },
+        body: JSON.stringify({
+          name: newName.trim()
+        })
+      }
+    )
+
+    const data = await response.json()
+
+    if (data.failed) {
+      galleryError.value = 'Could not rename drawing.'
+      return
+    }
+
+    authStore.setMessage('Drawing renamed successfully!', 'success')
+
+    loadPictures()
+
+  } catch {
+    galleryError.value = 'Could not connect to the server.'
+  }
+}
 watch(
   () => route.query.author,
   () => {
@@ -172,6 +219,13 @@ watch(
             >
               Delete
             </button>
+            <button
+              v-if="picture.author.user_id === authStore.userId"
+              class="btn btn-primary btn-sm mt-2 me-2"
+              @click.stop="renamePicture(picture.picture_id, picture.name)"
+            >
+              Rename
+            </button>
             <p class="mb-0 text-muted">
               Created: {{ picture.created_at }}
             </p>
@@ -188,8 +242,7 @@ watch(
 
       </div>
     </div>
-    <div v-if="totalPages > 0" class="d-flex align-items-center gap-3 mt-3">
-      <button
+<div v-if="totalPages > 0" class="d-flex align-items-center justify-content-center gap-3 mt-3">      <button
         class="btn btn-primary"
         @click="previousPage"
         :disabled="currentPage === 1 || isLoading"
