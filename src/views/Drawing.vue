@@ -1,6 +1,6 @@
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, watch } from 'vue'
 import { useRoute } from 'vue-router'
 import { useAuthStore } from '@/stores/auth'
 
@@ -54,8 +54,21 @@ function draw(index: number) {
 function stopDrawing() {
   isDrawing.value = false
 }
+
+function resetDrawing() {
+  isOwner.value = true
+  saveError.value = ''
+  selectedColor.value = '#000000'
+  selectedTool.value = ''
+  canvasSize.value = 8
+  pixels.value = Array(24 * 24).fill('#ffffff')
+  isDrawing.value = false
+  drawingName.value = ''
+  pictureId.value = null
+}
+
 const visiblePixels = computed(() => {
-  const result = []
+const result = []
 
   for (let row = 0; row < canvasSize.value; row++) {
     for (let col = 0; col < canvasSize.value; col++) {
@@ -199,9 +212,17 @@ async function saveDrawing() {
   }
 }
 
-onMounted(() => {
-  loadDrawing()
-})
+watch(
+  () => route.params.pictureId,
+  (id) => {
+    if (id) {
+      loadDrawing()
+    } else {
+      resetDrawing()
+    }
+  },
+  { immediate: true }
+)
 </script>
 
 <template>

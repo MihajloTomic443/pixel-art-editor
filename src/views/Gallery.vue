@@ -1,7 +1,10 @@
 <script setup lang="ts">
-import { ref, computed, onMounted, } from 'vue'
-import { useRouter } from 'vue-router'
+import { ref, computed, watch, } from 'vue'
+import { useRouter, useRoute } from 'vue-router'
+import { useAuthStore } from '@/stores/auth'
 
+const authStore = useAuthStore()
+const route = useRoute()
 const router = useRouter()
 const pictures = ref<any[]>([])
 const currentPage = ref(1)
@@ -20,7 +23,16 @@ async function loadPictures() {
   isLoading.value = true
 
   try {
-    const response = await fetch(`https://pixeldraw.cituljko.pp.ua/api/pictures/?limit=${limit}&page=${currentPage.value}`)
+    const author = route.query.author
+
+    let url = `https://pixeldraw.cituljko.pp.ua/api/pictures/?limit=${limit}&page=${currentPage.value}`
+
+    if (author) {
+        url += `&author=${author}`
+    }
+
+    const response = await fetch(url)
+
     const data = await response.json()
 
     if (data.failed) {
@@ -37,6 +49,12 @@ async function loadPictures() {
   }
 }
 
+function filterByAuthor(authorId: string) {
+  router.push({
+    path: '/gallery',
+    query: { author: authorId }
+  })
+}
 
 function getThumbnailPixels(picture: any) {
   const result = []
@@ -65,16 +83,60 @@ function nextPage() {
     loadPictures()
   }
 }
+async function deletePicture(pictureId: string) {
+  const confirmed = confirm('Are you sure you want to delete this drawing?')
 
-onMounted(() => {
-  loadPictures()
-})
+  if (!confirmed) {
+    return
+  }
+
+  try {
+    const response = await fetch(
+      `https://pixeldraw.cituljko.pp.ua/api/pictures/${pictureId}`,
+      {
+        method: 'DELETE',
+        headers: {
+          'Authorization': `Bearer ${authStore.token}`
+        }
+      }
+    )
+
+    const data = await response.json()
+
+    if (data.failed) {
+      galleryError.value = 'Could not delete drawing.'
+      return
+    }
+
+    authStore.setMessage('Drawing deleted successfully!', 'success')
+
+    loadPictures()
+
+  } catch {
+    galleryError.value = 'Could not connect to the server.'
+  }
+}
+
+watch(
+  () => route.query.author,
+  () => {
+    currentPage.value = 1
+    loadPictures()
+  },
+  { immediate: true }
+)
 
 </script>
 <template>
   <div class="container py-4">
     <h1>Gallery</h1>
-
+    <button
+      v-if="route.query.author"
+      class="btn btn-outline-secondary mb-3"
+      @click="router.push('/gallery')"
+    >
+      Show all drawings
+</button>
     <p v-if="isLoading">
       Loading drawings...
     </p>
@@ -95,8 +157,21 @@ onMounted(() => {
           <div>
             <h5>{{ picture.name }}</h5>
             <p class="mb-1">
-              Author: {{ picture.author.username }}
+              Author:
+              <a
+                href="#"
+                @click.prevent.stop="filterByAuthor(picture.author.user_id)"
+              >
+                {{ picture.author.username }}
+              </a>
             </p>
+            <button
+              v-if="picture.author.user_id === authStore.userId"
+              class="btn btn-danger btn-sm mt-2"
+              @click.stop="deletePicture(picture.picture_id)"
+            >
+              Delete
+            </button>
             <p class="mb-0 text-muted">
               Created: {{ picture.created_at }}
             </p>
