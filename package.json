@@ -11,7 +11,9 @@
     "type-check": "vue-tsc --build"
   },
   "dependencies": {
+    "bcrypt": "^6.0.0",
     "bootstrap": "^5.3.8",
+    "jsonwebtoken": "^9.0.3",
     "pinia": "^4.1.0",
     "socket.io-client": "^4.8.4",
     "vue": "^3.5.42",
@@ -19,6 +21,8 @@
   },
   "devDependencies": {
     "@tsconfig/node24": "^24.0.5",
+    "@types/bcrypt": "^6.0.0",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/node": "^24.13.4",
     "@vitejs/plugin-vue": "^6.0.8",
     "@vue/tsconfig": "^0.9.1",
